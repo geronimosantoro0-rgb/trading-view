@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Journal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #020617; color: #e5e7eb; }
+    .page { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .header { display: flex; justify-content: space-between; gap: 16px; align-items: end; flex-wrap: wrap; margin-bottom: 22px; }
+    .tag { color: #34d399; font-weight: 800; letter-spacing: 1px; }
+    h1 { font-size: 42px; margin: 8px 0; }
+    p { color: #94a3b8; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card, .stat, .checklist { background: #0f172a; border: 1px solid #1e293b; border-radius: 18px; padding: 18px; }
+    .stat-label { color: #94a3b8; font-size: 14px; }
+    .stat-value { font-size: 30px; font-weight: 800; margin-top: 8px; }
+    .grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 20px; }
+    input, select, textarea { width: 100%; background: #020617; color: #e5e7eb; border: 1px solid #334155; border-radius: 12px; padding: 11px; margin-bottom: 10px; }
+    textarea { min-height: 95px; resize: vertical; }
+    button { cursor: pointer; border-radius: 12px; padding: 12px; border: none; font-weight: 800; }
+    .save { width: 100%; background: #10b981; color: #020617; }
+    .export { background: #334155; color: #e5e7eb; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    .check { cursor: pointer; background: #020617; border: 1px solid #1e293b; border-radius: 14px; padding: 14px; font-weight: 700; color: #cbd5e1; }
+    .check.active { background: #064e3b; border-color: #10b981; color: #a7f3d0; }
+    .progress { margin-top: 16px; font-weight: 800; font-size: 18px; color: #f87171; }
+    .progress.ready { color: #34d399; }
+    .trade { background: #020617; border: 1px solid #1e293b; border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+    .trade-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .badge { background: #1e293b; color: #cbd5e1; padding: 5px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .green { color: #34d399; }
+    .red { color: #f87171; }
+    .delete { background: transparent; color: #f87171; border: 1px solid #7f1d1d; padding: 8px 10px; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } .row3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="header">
+      <div>
+        <div class="tag">TRADING JOURNAL</div>
+        <h1>Journal de Trades</h1>
+        <p>Carga tus trades, revisa tu modelo y guarda tu progreso en este navegador.</p>
+      </div>
+      <div>
+        <select id="filter">
+          <option value="All">All trades</option>
+          <option value="Win">Wins</option>
+          <option value="Loss">Losses</option>
+          <option value="BE">Break even</option>
+          <option value="Long">Longs</option>
+          <option value="Short">Shorts</option>
+          <option value="Asia">Asia</option>
+          <option value="London">London</option>
+          <option value="NY AM">NY AM</option>
+          <option value="NY PM">NY PM</option>
+        </select>
+        <button class="export" onclick="exportCSV()">Export CSV</button>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><div class="stat-label">Total P&L</div><div class="stat-value" id="statPnl">$0</div></div>
+      <div class="stat"><div class="stat-label">Win Rate</div><div class="stat-value" id="statWinRate">0%</div></div>
+      <div class="stat"><div class="stat-label">Avg R Multiple</div><div class="stat-value" id="statR">0.00R</div></div>
+      <div class="stat"><div class="stat-label">Trades</div><div class="stat-value" id="statTrades">0</div></div>
+    </section>
+
+    <section class="checklist">
+      <h2>Forever Model Checklist</h2>
+      <p>Antes de entrar, marcá tus confirmaciones.</p>
+      <div class="checks" id="checklist"></div>
+      <div class="progress" id="progress"></div>
+    </section>
+
+    <br />
+
+    <section class="grid">
+      <div class="card">
+        <h2>Add Trade</h2>
+        <div class="row"><input id="date" type="date"><input id="pair" placeholder="Pair" value="NQ"></div>
+        <div class="row"><select id="session"><option>Asia</option><option>London</option><option selected>NY AM</option><option>NY PM</option></select><select id="direction"><option>Long</option><option>Short</option></select></div>
+        <input id="setup" placeholder="Setup: Liquidity sweep + IFVG">
+        <div class="row3"><input id="entry" type="number" placeholder="Entry"><input id="stop" type="number" placeholder="Stop"><input id="target" type="number" placeholder="Target"></div>
+        <div class="row3"><select id="result"><option>Win</option><option>Loss</option><option>BE</option></select><input id="pnl" type="number" placeholder="P&L $"><input id="risk" type="number" placeholder="Risk $"></div>
+        <textarea id="notes" placeholder="Notes: emociones, error, razón de entrada..."></textarea>
+        <button class="save" onclick="addTrade()">Save Trade</button>
+      </div>
+
+      <div class="card">
+        <h2>Trade Log</h2>
+        <div id="trades"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const checklistItems = [
+      "HTF Bias aligned (follow the trend)",
+      "Liquidity sweep completed",
+      "Rejection from higher timeframe imbalance",
+      "SMT divergence confirmed",
+      "CISD confirmed",
+      "IFVG identified after CISD",
+      "Targeting opposite liquidity (EQ / FVG)",
+      "Eval account risk max 1%",
+      "PA account risk max 0.5%"
+    ];
+
+    let trades = JSON.parse(localStorage.getItem("trades") || "[]");
+    let checked = JSON.parse(localStorage.getItem("checked") || "[]");
+
+    document.getElementById("date").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("filter").addEventListener("change", renderTrades);
+
+    function save() {
+      localStorage.setItem("trades", JSON.stringify(trades));
+      localStorage.setItem("checked", JSON.stringify(checked));
+    }
+
+    function renderChecklist() {
+      const box = document.getElementById("checklist");
+      box.innerHTML = "";
+      checklistItems.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "check" + (checked.includes(item) ? " active" : "");
+        div.textContent = (checked.includes(item) ? "✅ " : "⬜ ") + item;
+        div.onclick = () => {
+          checked = checked.includes(item) ? checked.filter(x => x !== item) : [...checked, item];
+          save();
+          renderChecklist();
+        };
+        box.appendChild(div);
+      });
+      const progress = document.getElementById("progress");
+      progress.textContent = checked.length === checklistItems.length ? "Model fully confirmed. Ready to execute." : `${checked.length}/${checklistItems.length} confirmations completed`;
+      progress.className = "progress" + (checked.length === checklistItems.length ? " ready" : "");
+    }
+
+    function addTrade() {
+      const trade = {
+        id: Date.now(),
+        date: val("date"), pair: val("pair"), session: val("session"), direction: val("direction"),
+        setup: val("setup"), entry: val("entry"), stop: val("stop"), target: val("target"),
+        result: val("result"), pnl: Number(val("pnl") || 0), risk: Number(val("risk") || 0), notes: val("notes")
+      };
+      if (!trade.setup || !trade.entry || !trade.stop || !trade.target) { alert("Complete setup, entry, stop y target."); return; }
+      trades.unshift(trade);
+      save();
+      ["setup","entry","stop","target","pnl","risk","notes"].forEach(id => document.getElementById(id).value = "");
+      renderTrades();
+    }
+
+    function val(id) { return document.getElementById(id).value; }
+
+    function deleteTrade(id) {
+      trades = trades.filter(t => t.id !== id);
+      save();
+      renderTrades();
+    }
+
+    function renderTrades() {
+      const filter = val("filter");
+      const filtered = filter === "All" ? trades : trades.filter(t => t.result === filter || t.session === filter || t.direction === filter);
+      const container = document.getElementById("trades");
+      container.innerHTML = filtered.length ? "" : '<p>No trades found.</p>';
+      filtered.forEach(t => {
+        const pnlClass = Number(t.pnl) >= 0 ? "green" : "red";
+        const div = document.createElement("div");
+        div.className = "trade";
+        div.innerHTML = `
+          <div class="trade-top">
+            <div>
+              <div class="badges">
+                <span class="badge">${escapeHtml(t.date)}</span><span class="badge">${escapeHtml(t.pair)}</span><span class="badge">${escapeHtml(t.session)}</span><span class="badge">${escapeHtml(t.direction)}</span><span class="badge">${escapeHtml(t.result)}</span>
+              </div>
+              <h3>${escapeHtml(t.setup)}</h3>
+              <p>Entry ${escapeHtml(t.entry)} · Stop ${escapeHtml(t.stop)} · Target ${escapeHtml(t.target)}</p>
+              <p>${escapeHtml(t.notes || "")}</p>
+            </div>
+            <div style="text-align:right">
+              <div class="${pnlClass}" style="font-size:22px;font-weight:800;margin-bottom:10px">${Number(t.pnl) >= 0 ? "+" : ""}$${t.pnl}</div>
+              <button class="delete" onclick="deleteTrade(${t.id})">Delete</button>
+            </div>
+          </div>`;
+        container.appendChild(div);
+      });
+      renderStats();
+    }
+
+    function renderStats() {
+      const total = trades.length;
+      const wins = trades.filter(t => t.result === "Win").length;
+      const pnl = trades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+      const risk = trades.reduce((s, t) => s + Math.abs(Number(t.risk || 0)), 0);
+      document.getElementById("statPnl").textContent = "$" + pnl;
+      document.getElementById("statWinRate").textContent = total ? Math.round((wins / total) * 100) + "%" : "0%";
+      document.getElementById("statR").textContent = risk ? (pnl / risk).toFixed(2) + "R" : "0.00R";
+      document.getElementById("statTrades").textContent = total;
+    }
+
+    function exportCSV() {
+      const headers = ["date","pair","session","direction","setup","entry","stop","target","result","pnl","risk","notes"];
+      const rows = trades.map(t => headers.map(h => `"${String(t[h] || "").replace(/"/g, '""')}"`).join(","));
+      const csv = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "trade-journal.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+    }
+
+    renderChecklist();
+    renderTrades();
+  </script>
+</body>
+</html>
